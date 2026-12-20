@@ -15,8 +15,8 @@ export async function onRequest({ request, env }) {
     const body = await request.json();
     const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
     if (!prompt || prompt.length > 5000) return new Response(JSON.stringify({ error: "A prompt of 1–5000 characters is required." }), { status: 400, headers });
-    const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=" + encodeURIComponent(env.GEMINI_API_KEY), {
-      method: "POST", headers: { "Content-Type": "application/json" },
+    const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent, {
+      method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
       body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.6, maxOutputTokens: 250 } })
     });
     return new Response(await upstream.text(), { status: upstream.status, headers });
