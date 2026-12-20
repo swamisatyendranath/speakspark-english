@@ -23,14 +23,30 @@ export async function onRequest({ request, env }) {
     const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
     if (!prompt || prompt.length > 5000) return json({ error: "A prompt of 1–5000 characters is required." }, 400, headers);
 
-    const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
+    const requestBody = JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.6, maxOutputTokens: 250 }
+    });
+    const callModel = (model) => fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.6, maxOutputTokens: 250 }
-      })
+      body: requestBody
     });
+
+    let upstream = await callModel("gemini-3.8-flash");
+    if (upstream.status === 429 || upstream.status === 503) {
+      const primaryError = await upstream.text();
+      upstream = await callModel("gemini-3.5-flash-lite");
+      if (!upstream.ok) {
+        const fallbackError = await upstream.text();
+        return json({
+          error: "Primary and backup Gemini models are temporarily unavailable.",
+          primaryStatus: 503,
+          fallbackStatus: upstream.status,
+          details: fallbackError.slice(0, 500)
+        }, upstream.status, headers);
+      }
+    }
 
     const responseBody = await upstream.text();
     if (!responseBody.trim()) {
