@@ -149,6 +149,25 @@
 @keyframes teacherPortraitIdle{0%,100%{filter:brightness(1)}50%{filter:brightness(1.018)}}
 @media(prefers-reduced-motion:reduce){.teacher-scene .teacher-photo{animation:none}}
 
+
+/* Emotional face choreography shared by Miss Asha and the male teacher */
+.teacher-scene .teacher-brow-sync{z-index:4;width:12px;height:4px;border-top-width:2px;transition:transform .22s ease,opacity .22s ease}
+.teacher-scene .teacher-eyelid{z-index:4;width:8px;height:4px;transition:transform .08s ease,opacity .08s ease}
+.teacher-scene.emotion-happy .teacher-mouth-sync{height:9px!important;width:21px!important;border-radius:3px 3px 55% 55%!important}
+.teacher-scene.emotion-curious .teacher-eyelid{opacity:.12}
+.teacher-scene.emotion-focused .teacher-eyelid{transform:translate(-50%,-50%) scaleY(.14)}
+.teacher-scene.emotion-laughing .teacher-mouth-sync{height:16px!important;width:20px!important;border-radius:5px 5px 55% 55%!important}
+.teacher-scene.emotion-laughing .teacher-brow-sync{transform:translate(-50%,-50%) rotate(-9deg) translateY(-2px)}
+.teacher-scene.emotion-happy .teacher-photo{filter:brightness(1.045) saturate(1.09)}
+.teacher-scene.emotion-curious .teacher-photo{filter:brightness(1.025) saturate(1.04)}
+.teacher-scene.emotion-focused .teacher-photo{filter:contrast(1.025) brightness(.985)}
+.teacher-scene.emotion-warm .teacher-photo{filter:brightness(1.01)}
+.teacher-scene.thinking .teacher-photo{animation:teacherThinking 2.8s ease-in-out infinite}
+.teacher-scene.listening .teacher-photo{animation:teacherListening 3.6s ease-in-out infinite}
+@keyframes teacherThinking{0%,100%{transform:scale(1) translateY(0)}50%{transform:scale(1.012) translateY(-1px)}}
+@keyframes teacherListening{0%,100%{transform:scale(1)}50%{transform:scale(1.008) translateY(-1px)}}
+@media(prefers-reduced-motion:reduce){.teacher-scene.thinking .teacher-photo,.teacher-scene.listening .teacher-photo{animation:none}}
+
 </style>
 </head>
 <body><div class="app"><header><div class="top"><div class="brand"><span class="logo">✦</span>SpeakSpark <span style="color:#5868ed">English</span></div><div class="mode"><button id="kids" class="active" onclick="mode('kids')">🧸 Kids</button><button id="adult" onclick="mode('adult')">Adult</button></div></div><nav id="nav"><button class="active" data-p="learn">Learn</button><button data-p="speak">Speak</button><button data-p="classroom">AI Classroom</button><button data-p="test">Test</button><button data-p="dictionary">Dictionary</button><button data-p="history">History</button><button data-p="settings">Settings</button></nav></header>
