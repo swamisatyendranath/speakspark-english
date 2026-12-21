@@ -36,40 +36,64 @@ export async function onRequest({ request, env }) {
     const allowed = new Set(["Achernar","Achird","Algenib","Algieba","Alnilam","Aoede","Autonoe","Callirrhoe","Charon","Despina","Enceladus","Erinome","Fenrir","Gacrux","Iapetus","Kore","Laomedeia","Leda","Orus","Puck","Pulcherrima","Rasalgethi","Sadachbia","Sadaltager","Schedar","Sulafat","Umbriel","Vindemiatrix","Zephyr","Zubenelgenubi"]);
     if (!text || text.length > 3500) return json({ error: "Text must contain 1–3500 characters." }, 400, headers);
     if (!allowed.has(voice)) return json({ error: "Unsupported Gemini voice." }, 400, headers);
-    const keys = [primaryKey, backupKey].filter(Boolean);
-    let upstream;
-    for (let i = 0; i < keys.length; i++) {
-      upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-tts:generateContent", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": keys[i] },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text }] }],
-          generationConfig: {
-            responseModalities: ["AUDIO"],
-            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } }
-          }
-        })
-      });
-      if (upstream.ok) break;
-      // Try the separately configured backup key if the primary is quota-limited.
-      if (i === keys.length - 1 || ![400, 401, 403, 429].includes(upstream.status)) break;
-      const failure = await upstream.clone().json().catch(() => ({}));
-      const reason = String(failure?.error?.status || failure?.error?.message || "");
-      const quotaLimited = upstream.status === 429 || /RESOURCE_EXHAUSTED|quota|rate.?limit/i.test(reason);
-      const authFailure = [400, 401, 403].includes(upstream.status);
-      if (!quotaLimited && !authFailure) break;
+    const keys = [{ role: "PRIMARY", key: primaryKey }, { role: "BACKUP", key: backupKey }].filter(item => item.key);
+    const attempts = [];
+    let upstream = null;
+    let payload = {};
+    let usedRole = null;
+    for (const item of keys) {
+      try {
+        const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-tts:generateContent", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": item.key },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text }] }],
+            generationConfig: {
+              responseModalities: ["AUDIO"],
+              speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } }
+            }
+          })
+        });
+        const result = await response.json().catch(() => ({}));
+        attempts.push({ key: item.role, httpStatus: response.status });
+        upstream = response;
+        payload = result;
+        if (response.ok) {
+          usedRole = item.role;
+          break;
+        }
+        const detail = String(result?.error?.status || result?.error?.message || "");
+        const quotaOrAuth = response.status === 429 ||
+          /RESOURCE_EXHAUSTED|quota|rate.?limit|API_KEY_INVALID|invalid.*key|permission.*denied|unauthorized/i.test(detail) ||
+          [401, 403].includes(response.status);
+        if (!quotaOrAuth) break;
+      } catch (error) {
+        attempts.push({ key: item.role, networkError: true });
+        // A network failure on the primary must not prevent trying the backup.
+        if (item.role === "BACKUP") {
+          return json({ error: "Gemini connection failed for both keys.", attempts }, 502, headers);
+        }
+      }
     }
-    const payload = await upstream.json().catch(() => ({}));
-    if (!upstream.ok) return json({ error: payload?.error?.message || "Gemini speech generation failed.", upstreamStatus: upstream.status }, upstream.status, headers);
+    if (!usedRole) {
+      const last = attempts[attempts.length - 1];
+      const status = upstream?.status || 502;
+      return json({
+        error: payload?.error?.message || "Gemini speech generation failed.",
+        upstreamStatus: status,
+        attempts,
+        backupConfigured: !!backupKey
+      }, status, headers);
+    }
     const audio = payload?.candidates?.[0]?.content?.parts?.find(part => part.inlineData?.data)?.inlineData;
     if (!audio?.data) return json({ error: "Gemini did not return audio. Try a shorter sentence." }, 502, headers);
     const raw = Uint8Array.from(atob(audio.data), c => c.charCodeAt(0));
     if (raw.length >= 12 && String.fromCharCode(...raw.slice(0, 4)) === "RIFF") {
-      return new Response(raw, { status: 200, headers: { ...corsHeaders, "Content-Type": "audio/wav", "Cache-Control": "no-store" } });
+      return new Response(raw, { status: 200, headers: { ...corsHeaders, "Content-Type": "audio/wav", "Cache-Control": "no-store", "X-Gemini-Key-Used": usedRole, "Access-Control-Expose-Headers": "X-Gemini-Key-Used" } });
     }
     const match = (audio.mimeType || "").match(/rate=(\d+)/i);
     const wav = wavFromPcm(raw, match ? Number(match[1]) : 24000);
-    return new Response(wav, { status: 200, headers: { ...corsHeaders, "Content-Type": "audio/wav", "Cache-Control": "no-store" } });
+    return new Response(wav, { status: 200, headers: { ...corsHeaders, "Content-Type": "audio/wav", "Cache-Control": "no-store", "X-Gemini-Key-Used": usedRole, "Access-Control-Expose-Headers": "X-Gemini-Key-Used" } });
   } catch {
     return json({ error: "Unable to generate Gemini speech from the server." }, 502, headers);
   }
