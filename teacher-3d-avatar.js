@@ -48,7 +48,7 @@
    const pupil=new THREE.Mesh(new THREE.SphereGeometry(.052,20,16),iris);pupil.position.set(0,-.005,.045);eye.add(pupil);
    const glint=new THREE.Mesh(new THREE.SphereGeometry(.018,12,10),eyeWhite);glint.position.set(.018,.023,.085);eye.add(glint);
    faceParts['eye'+sign]=eye;
-   const brow=new THREE.Mesh(new THREE.CapsuleGeometry(.025,.22,4,10),hair2);brow.rotation.z=sign*.12;brow.position.set(sign*.265,.31,.54);head.add(brow);faceParts['brow'+sign]=brow;
+   const brow=new THREE.Mesh(new THREE.SphereGeometry(.045,20,12),hair2);brow.scale.set(.72,.34,2.8);brow.rotation.z=sign*.12;brow.position.set(sign*.265,.31,.54);head.add(brow);faceParts['brow'+sign]=brow;
   }
   const nose=new THREE.Mesh(new THREE.SphereGeometry(.105,24,20),skinLight);nose.scale.set(.62,1.2,.7);nose.position.set(0,-.055,.59);head.add(nose);
   const mouthGroup=new THREE.Group();mouthGroup.position.set(0,-.36,.575);head.add(mouthGroup);
