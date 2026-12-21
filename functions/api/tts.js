@@ -26,7 +26,9 @@ export async function onRequest({ request, env }) {
   if (origin && origin !== "https://speakspark-english.pages.dev") return json({ error: "Origin not allowed" }, 403, headers);
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405, headers);
-  if (!env.GEMINI_API_KEY) return json({ error: "GEMINI_API_KEY is missing from the Production environment." }, 503, headers);
+  const primaryKey = env.GEMINI_API_KEY;
+  const backupKey = env.GEMINI_API_KEY_2;
+  if (!primaryKey && !backupKey) return json({ error: "Add GEMINI_API_KEY or GEMINI_API_KEY_2 in the Production environment." }, 503, headers);
   try {
     const body = await request.json();
     const text = typeof body.text === "string" ? body.text.trim() : "";
@@ -34,17 +36,23 @@ export async function onRequest({ request, env }) {
     const allowed = new Set(["Achernar","Achird","Algenib","Algieba","Alnilam","Aoede","Autonoe","Callirrhoe","Charon","Despina","Enceladus","Erinome","Fenrir","Gacrux","Iapetus","Kore","Laomedeia","Leda","Orus","Puck","Pulcherrima","Rasalgethi","Sadachbia","Sadaltager","Schedar","Sulafat","Umbriel","Vindemiatrix","Zephyr","Zubenelgenubi"]);
     if (!text || text.length > 3500) return json({ error: "Text must contain 1–3500 characters." }, 400, headers);
     if (!allowed.has(voice)) return json({ error: "Unsupported Gemini voice." }, 400, headers);
-    const upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-tts:generateContent", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text }] }],
-        generationConfig: {
-          responseModalities: ["AUDIO"],
-          speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } }
-        }
-      })
-    });
+    const keys = primaryKey ? [primaryKey] : [backupKey];
+    let upstream;
+    for (let i = 0; i < keys.length; i++) {
+      upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-tts:generateContent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": keys[i] },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text }] }],
+          generationConfig: {
+            responseModalities: ["AUDIO"],
+            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } }
+          }
+        })
+      });
+      // Use the backup only for key/configuration failures, never to bypass a quota or rate limit.
+      if (upstream.ok || ![400, 401, 403].includes(upstream.status) || i === keys.length - 1) break;
+    }
     const payload = await upstream.json().catch(() => ({}));
     if (!upstream.ok) return json({ error: payload?.error?.message || "Gemini speech generation failed.", upstreamStatus: upstream.status }, upstream.status, headers);
     const audio = payload?.candidates?.[0]?.content?.parts?.find(part => part.inlineData?.data)?.inlineData;
