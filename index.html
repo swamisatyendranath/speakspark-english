@@ -90,7 +90,21 @@
 .class-topic-row select{width:auto;min-width:190px;flex:1}
 .teacher-live-indicator{color:#d9f8e9;font-size:11px;font-weight:800}
 @media(max-width:560px){.teacher-scene{min-height:340px}.teacher-photo{object-position:50% 24%}.classroom-board{max-width:88%;font-size:12px}}
-</style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+
+/* Photo-based Miss Asha visual: use the woman from Pulsefy's own artwork, not the rejected game avatar */
+.teacher-scene{position:relative;min-height:340px;background:#17243a!important;overflow:hidden}
+.teacher-scene .teacher-photo{display:block!important;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:68% 28%;transform:scale(1.22);transform-origin:68% 35%;z-index:0;transition:filter .25s,transform .35s}
+.teacher-scene.speaking .teacher-photo{filter:brightness(1.08) saturate(1.12);transform:scale(1.25);animation:ashaPhotoTalk .7s ease-in-out infinite alternate}
+.teacher-scene.listening .teacher-photo{filter:brightness(1.06) saturate(1.08)}
+.teacher-scene.thinking .teacher-photo{filter:brightness(.94) saturate(.95)}
+.teacher-scene .teacher-desk{z-index:3;pointer-events:none}
+.teacher-scene:after{z-index:3;pointer-events:none}
+.teacher-nameplate,.teacher-avatar-state,.teacher-wave{z-index:5}
+.teacher-scene.loading-3d:before{display:none}
+@keyframes ashaPhotoTalk{from{transform:scale(1.22) translateY(0)}to{transform:scale(1.25) translateY(-2px)}}
+@media(max-width:560px){.teacher-scene{min-height:340px}.teacher-scene .teacher-photo{object-position:67% 28%;transform:scale(1.35);transform-origin:67% 34%}}
+@media(prefers-reduced-motion:reduce){.teacher-scene.speaking .teacher-photo{animation:none}}
+</style>
 </head>
 <body><div class="app"><header><div class="top"><div class="brand"><span class="logo">✦</span>SpeakSpark <span style="color:#5868ed">English</span></div><div class="mode"><button id="kids" class="active" onclick="mode('kids')">🧸 Kids</button><button id="adult" onclick="mode('adult')">Adult</button></div></div><nav id="nav"><button class="active" data-p="learn">Learn</button><button data-p="speak">Speak</button><button data-p="classroom">AI Classroom</button><button data-p="test">Test</button><button data-p="dictionary">Dictionary</button><button data-p="history">History</button><button data-p="settings">Settings</button></nav></header>
 <main>
@@ -102,7 +116,7 @@
   <div class="classroom-top"><div><span class="badge">SPEAKSPARK LIVE CLASS</span><h1 style="color:white;margin-top:8px">AI Classroom</h1><p style="color:#d7e5ff;margin:0">A friendly bilingual teacher, just for you.</p></div><span class="teacher-live-indicator">HINDI + ENGLISH · LIVE TEACHER</span></div>
   <div class="classroom-stage">
    <div class="teacher-scene"><div class="teacher-avatar-state"><i></i><span id="teacherAvatarState">READY TO TALK</span></div><div class="teacher-wave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><div class="teacher-nameplate">MISS ASHA <span>· AI ENGLISH TEACHER</span></div>
-    <canvas class="teacher-3d-canvas" id="missAsha3D" aria-label="Interactive 3D model of Miss Asha, the English teacher"></canvas><div class="teacher-desk"></div>
+    <img class="teacher-photo" src="https://raw.githubusercontent.com/swamisatyendranath/ecg-intelligence/main/frontend/public/doctor-bg.jpg" alt="Miss Asha classroom teacher portrait" loading="eager" decoding="async"><div class="teacher-desk"></div>
    </div>
    <div class="student-camera"><video id="studentVideo" autoplay muted playsinline></video><div><b>Your camera</b><p class="small" style="color:#c5d5ed">Camera stays on this device. Video is not sent to the AI.</p><button class="teacher-choice" id="cameraToggle" onclick="toggleClassCamera()">Enable camera</button></div></div>
   </div>
@@ -287,46 +301,4 @@ async function toggleVoiceSession(){if(voiceSessionActive){voiceSessionActive=fa
 
 mode(S.mode);setDictMode(S.dictMode||'en');renderCourses();renderHistory();renderQuiz();searchWords();clearChat();
 </script></main></div>
-<script type="module">
-import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-(() => {
- const canvas=document.getElementById('missAsha3D'), sceneEl=canvas?.closest('.teacher-scene');
- if(!canvas||!sceneEl)return;
- sceneEl.classList.add('loading-3d');
- const scene=new THREE.Scene(); scene.background=new THREE.Color(0x17243a);
- const camera=new THREE.PerspectiveCamera(30,1,.1,100); camera.position.set(.08,1.48,4.25);
- const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'low-power'});
- renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
- renderer.outputColorSpace=THREE.SRGBColorSpace;
- renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15;
- scene.add(new THREE.HemisphereLight(0xffeadb,0x34435d,2.0));
- const key=new THREE.DirectionalLight(0xffe8d2,2.2);key.position.set(2,3,4);scene.add(key);
- const rim=new THREE.DirectionalLight(0x9bbcff,1.2);rim.position.set(-3,2,-2);scene.add(rim);
- const floor=new THREE.Mesh(new THREE.PlaneGeometry(12,12),new THREE.MeshStandardMaterial({color:0x24364e,roughness:.95}));floor.rotation.x=-Math.PI/2;floor.position.y=-.02;scene.add(floor);
- let model=null,mixer=null,actions={},faceMeshes=[],clock=new THREE.Clock(),talking=false,blinkAt=2;
- const loader=new GLTFLoader();
- const modelUrl='https://memoriesrohit.github.io/avatar-studio/models/priya_casual.glb';
- loader.load(modelUrl,g=>{
-   model=g.scene;model.position.set(0,0,0);model.rotation.y=0;
-   model.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(o.morphTargetDictionary)faceMeshes.push(o);}});
-   scene.add(model);mixer=new THREE.AnimationMixer(model);
-   g.animations.forEach(c=>actions[c.name]=mixer.clipAction(c));
-   const idle=actions.Idle||actions.Talk||Object.values(actions)[0];idle?.play();
-   // Face-forward portrait framing, with a little extra headroom.
-   const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
-   model.position.y-=box.min.y;
-   camera.position.set(0,Math.max(1.1,size.y*.63),Math.max(3.1,size.y*2.05));camera.lookAt(0,size.y*.52,0);
-   sceneEl.classList.remove('loading-3d');
-   window.__missAsha3D={setState(state){
-     const want=state==='talking'?'Talk':state==='laughing'?'Laugh':state==='listening'?'Idle':state==='thinking'?'Think':'Idle';
-     const next=actions[want]||actions.Idle||actions.Talk;if(next){Object.values(actions).forEach(a=>{if(a!==next)a.fadeOut(.2)});next.reset().fadeIn(.25).play();}
-     const smile=state==='laughing'?0.95:state==='talking'?0.35:state==='listening'?0.2:0;
-     faceMeshes.forEach(m=>{const d=m.morphTargetDictionary||{},w=m.morphTargetInfluences||[];[['mouthSmileLeft',smile],['mouthSmileRight',smile],['jawOpen',state==='talking'?.18:state==='laughing'?.5:0]].forEach(([n,v])=>{if(d[n]!==undefined)w[d[n]]=v})});
-   }};
- },undefined,e=>{sceneEl.classList.remove('loading-3d');const st=document.getElementById('classStatus');if(st)st.textContent='3D model could not load. Please check internet connection and reload.';console.error('Miss Asha GLB load failed',e)});
- function resize(){const w=canvas.clientWidth||320,h=canvas.clientHeight||310;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
- if('ResizeObserver'in window)new ResizeObserver(resize).observe(sceneEl);else window.addEventListener('resize',resize);resize();
- function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05);mixer?.update(dt);renderer.render(scene,camera)}frame();
-})();
-</script></body></html>
+</body></html>
