@@ -60,7 +60,7 @@ function init(){
  renderer.toneMapping=THREE.ACESFilmicToneMapping;
  renderer.toneMappingExposure=1.05;
  renderer.domElement.className='teacher-3d-canvas';
- sceneEl.querySelectorAll('.teacher-photo,.teacher-figure,.teacher-mouth-sync,.teacher-board,.teacher-wave').forEach(x=>x.style.display='none');
+ const avatarStyle=document.createElement('style');avatarStyle.textContent='.teacher-scene.has-rigged-human-avatar .teacher-photo,.teacher-scene.has-rigged-human-avatar .teacher-figure,.teacher-scene.has-rigged-human-avatar .teacher-mouth-sync,.teacher-scene.has-rigged-human-avatar .teacher-wave{display:none!important}.teacher-scene.has-rigged-human-avatar .teacher-3d-canvas{display:block!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;z-index:1!important}';document.head.appendChild(avatarStyle);
  sceneEl.querySelector('.teacher-3d-canvas')?.remove();
  sceneEl.insertBefore(renderer.domElement,sceneEl.firstChild);
  scene=new THREE.Scene();
@@ -103,12 +103,13 @@ async function loadTeacher(which){
   camera.lookAt(center.x,targetY-.02,center.z);
   nextBlink=clock.elapsedTime+1.8;Object.keys(current).forEach(k=>delete current[k]);faceTargets();
   play(['Idle','Stand','Standing']);
+  sceneEl.classList.add('has-rigged-human-avatar');
   sceneEl.classList.toggle('male',next==='male');
   const plate=sceneEl.querySelector('.teacher-nameplate');if(plate)plate.innerHTML=next==='male'?'MALE TEACHER <span>· SpeakSpark</span>':'MISS ASHA <span>· Your English Teacher</span>';
   sceneEl.classList.remove('loading-3d');
   window.dispatchEvent(new CustomEvent('speakspark-avatar-ready',{detail:{teacher:next,clips:gltf.animations.map(a=>a.name),morphMeshes:morphMeshes.length}}));
  }catch(err){
-  sceneEl.classList.remove('loading-3d');
+  sceneEl.classList.remove('loading-3d','has-rigged-human-avatar');
   sceneEl.dataset.avatarError='Could not load 3D teacher model';
   console.error('SpeakSpark realistic avatar load failed',err);
  }
