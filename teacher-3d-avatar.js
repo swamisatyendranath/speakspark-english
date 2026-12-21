@@ -48,7 +48,7 @@
    const pupil=new THREE.Mesh(new THREE.SphereGeometry(.052,20,16),iris);pupil.position.set(0,-.005,.045);eye.add(pupil);
    const glint=new THREE.Mesh(new THREE.SphereGeometry(.018,12,10),eyeWhite);glint.position.set(.018,.023,.085);eye.add(glint);
    faceParts['eye'+sign]=eye;
-   const brow=new THREE.Mesh(new THREE.SphereGeometry(.045,20,12),hair2);brow.scale.set(.72,.34,2.8);brow.rotation.z=sign*.12;brow.position.set(sign*.265,.31,.54);head.add(brow);faceParts['brow'+sign]=brow;
+   const brow=new THREE.Mesh(new THREE.SphereGeometry(.045,20,12),hair2);brow.scale.set(3,.4,.55);brow.rotation.z=sign*.12;brow.position.set(sign*.265,.31,.54);head.add(brow);faceParts['brow'+sign]=brow;
   }
   const nose=new THREE.Mesh(new THREE.SphereGeometry(.105,24,20),skinLight);nose.scale.set(.62,1.2,.7);nose.position.set(0,-.055,.59);head.add(nose);
   const mouthGroup=new THREE.Group();mouthGroup.position.set(0,-.36,.575);head.add(mouthGroup);
@@ -86,9 +86,9 @@
   }catch(err){sceneEl.classList.remove('has-3d-avatar');if(renderer){renderer.dispose();renderer=null}}
  }
  function resize(){if(!renderer||!sceneEl)return;const w=Math.max(1,sceneEl.clientWidth),h=Math.max(1,sceneEl.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();if(root){const scale=Math.min(1.15,h/285);root.scale.setScalar(scale);root.position.y=-.08}}
- function setTeacher(which){if(!scene)return;scene.remove(root);root=build(which);scene.add(root);resize()}
+ function setTeacher(which){if(!scene)return;const next=which==='male'?'male':'female';if(next===teacher)return;scene.remove(root);root=build(next);scene.add(root);resize()}
  function setMouth(v){mouth=Math.max(0,Math.min(1,Number(v)||0))}
- function setEmotion(v){emotion=['warm','happy','curious','focused','laughing'].includes(v)?v:'warm';if(faceParts.head){faceParts.head.rotation.z=emotion==='curious'?.035:emotion==='laughing'?.015:0}}
+ function setEmotion(v){emotion=['warm','happy','curious','focused','laughing'].includes(v)?v:'warm';if(faceParts.head){faceParts.head.rotation.z=emotion==='curious'?.035:emotion==='laughing'?.015:0}if(faceParts.mouth){faceParts.mouth.scale.x=emotion==='happy'||emotion==='laughing'?1.28:1;faceParts.mouth.position.y=emotion==='happy'||emotion==='laughing'?-0.34:-0.36}}
  function setBlink(v){blink=Math.max(0,Math.min(1,Number(v)||0))}
  window.SpeakSpark3DTeacher={setTeacher,setMouth,setEmotion,setBlink};
  init();
