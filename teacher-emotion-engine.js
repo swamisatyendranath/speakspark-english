@@ -24,6 +24,7 @@
  }
  function setFace(state,emotion){
   const el=scene();if(!el)return;
+  try{window.SpeakSpark3DTeacher?.setEmotion(emotion||'warm')}catch(e){}
   emotions.forEach(x=>el.classList.toggle('emotion-'+x,x===(emotion||'warm')));
   el.classList.toggle('speaking',state==='talking'||state==='laughing');
   el.classList.toggle('laughing',state==='laughing');
@@ -40,6 +41,7 @@
  }
  function stop(){
   session++;
+  try{window.SpeakSpark3DTeacher?.setMouth(0);window.SpeakSpark3DTeacher?.setBlink(0)}catch(e){}
   if(raf)cancelAnimationFrame(raf);raf=0;
   if(current){const a=current;current=null;a.pause();a.onended=a.onerror=null;a.removeAttribute('src');a.load()}
   if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null}
@@ -48,6 +50,7 @@
  async function speak(text,opts){
   stop();const mySession=session;
   const teacher=opts&&opts.teacher==='male'?'male':'female';
+  try{window.SpeakSpark3DTeacher?.setTeacher(teacher)}catch(e){}
   const voice=teacher==='male'?'Charon':'Gacrux';
   const timeline=expressionTimeline(text),status=byId('classStatus');
   setFace('thinking',emotionFor(text));
@@ -96,6 +99,7 @@
    if(now>=nextBlink&&!blinkStart){blinkStart=now;nextBlink=now+2600+Math.random()*2600}
    const blinkProgress=blinkStart?Math.min(1,(now-blinkStart)/155):0;
    const blinkAmount=blinkStart?Math.sin(blinkProgress*Math.PI):0;
+   try{window.SpeakSpark3DTeacher?.setBlink(blinkAmount)}catch(e){}
    ['teacherEyeLeft','teacherEyeRight'].forEach(id=>{const eye=byId(id);if(eye){eye.style.opacity=String(blinkAmount>.05?Math.min(1,blinkAmount*1.4):0);eye.style.transform='translate(-50%,-50%) scaleY('+Math.max(.02,blinkAmount)+')'}});
    if(blinkStart&&blinkProgress>=1)blinkStart=0;
    const duration=audio.duration||0,progress=duration>0?audio.currentTime/duration:0;
@@ -106,6 +110,7 @@
    [['teacherBrowLeft',brows[0]],['teacherBrowRight',brows[1]]].forEach(([id,deg])=>{const b=byId(id);if(b)b.style.transform='translate(-50%,-50%) rotate('+deg+'deg)'});
    if(mouth){
     const openness=Math.max(.045,Math.min(1,(rms*5.8)+(mid/255*.2)));
+    try{window.SpeakSpark3DTeacher?.setMouth(openness)}catch(e){}
     const rounded=low>mid*1.12,spread=high>mid*1.08;
     mouth.style.setProperty('--mouth-open',String(openness));
     mouth.style.height=(4+openness*13)+'px';
