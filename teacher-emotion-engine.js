@@ -8,10 +8,10 @@
  const emotions=['warm','happy','curious','focused','laughing'];
  function emotionFor(text){
   const t=String(text||'').toLowerCase();
-  if(/haha|ha ha|that was funny|😂|😄|😆|that's hilarious/.test(t))return 'laughing';
-  if(/excellent|well done|wonderful|brilliant|you got it|very good|proud of you|fantastic|great job|perfect/.test(t))return 'happy';
-  if(/\?|what if|why do you think|can you guess|which one|how would you|tell me/.test(t))return 'curious';
-  if(/remember|important|careful|mistake|incorrect|not quite|pay attention|notice/.test(t))return 'focused';
+  if(/haha|ha ha|that was funny|😂|😄|😆|that's hilarious|हाहा|मज़ेदार|मजेदार/.test(t))return 'laughing';
+  if(/excellent|well done|wonderful|brilliant|you got it|very good|proud of you|fantastic|great job|perfect|शाबाश|बहुत अच्छा|बढ़िया|सही जवाब/.test(t))return 'happy';
+  if(/\?|what if|why do you think|can you guess|which one|how would you|tell me|क्यों|क्या आपको लगता|बताइए|सोचिए/.test(t))return 'curious';
+  if(/remember|important|careful|mistake|incorrect|not quite|pay attention|notice|ध्यान दीजिए|याद रखिए|गलती|महत्वपूर्ण/.test(t))return 'focused';
   return 'warm';
  }
  function expressionTimeline(text){
@@ -31,7 +31,7 @@
   el.classList.toggle('listening',state==='listening');
   el.classList.toggle('teacher-idle',state!=='talking'&&state!=='laughing');
   const label=byId('teacherAvatarState');
-  if(label)label.textContent=state==='talking'?'TEACHER IS EXPLAINING':state==='listening'?'LISTENING TO YOU':state==='thinking'?'THINKING OF AN EXPLANATION':state==='laughing'?'SHARING A LAUGH':state==='happy'?'ENCOURAGING YOU':state==='curious'?'ASKING A QUESTION':'READY TO TEACH';
+  if(label)label.textContent=state==='talking'?(emotion==='curious'?'ASKING A QUESTION':emotion==='focused'?'EXPLAINING CAREFULLY':emotion==='happy'?'ENCOURAGING YOU':'TEACHER IS EXPLAINING'):state==='listening'?'LISTENING TO YOU':state==='thinking'?'THINKING OF AN EXPLANATION':state==='laughing'?'SHARING A LAUGH':state==='happy'?'ENCOURAGING YOU':state==='curious'?'ASKING A QUESTION':'READY TO TEACH';
  }
  function resetMouth(){
   const m=byId('teacherMouthSync');if(m){m.style.setProperty('--mouth-open','.06');m.style.width='18px';m.style.height='5px';m.style.borderRadius='50%'}
@@ -85,6 +85,12 @@
     rms=Math.sqrt(sum/timeData.length);analyser.getByteFrequencyData(freqData);
     const band=(a,b)=>{let z=0,n=0;for(let i=a;i<Math.min(b,freqData.length);i++){z+=freqData[i];n++}return n?z/n:0};
     low=band(1,5);mid=band(5,22);high=band(22,75);
+   }else{
+    /* Browser/device fallback: keep speech-shaped mouth motion when Web Audio analysis is unavailable. */
+    const t=audio.currentTime;
+    const syllable=(Math.sin(t*17.3)+Math.sin(t*11.1+0.8)+Math.sin(t*23.7+1.4))/3;
+    rms=audio.paused?0:0.075+Math.max(0,syllable)*0.16;
+    low=syllable<-.15?170:65;mid=105+Math.max(0,syllable)*90;high=syllable>.45?155:55;
    }
    const now=performance.now();
    if(now>=nextBlink&&!blinkStart){blinkStart=now;nextBlink=now+2600+Math.random()*2600}
@@ -130,5 +136,5 @@
   };
   await audio.play();
  }
- window.SpeakSparkTeacherMotion={speak,stop,setListening:()=>setFace('listening','curious')};
+ window.SpeakSparkTeacherMotion={speak,stop,setState:(state)=>setFace(state,state==='listening'?'curious':state==='thinking'?'focused':'warm'),setListening:()=>setFace('listening','curious')};
 })();
