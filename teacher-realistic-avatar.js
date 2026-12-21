@@ -40,7 +40,6 @@ function faceTargets(){
 }
 function applyFace(dt,t){
  const k=1-Math.exp(-dt*13);
- const autoBlink=t>nextBlink?.0:0;
  if(t>nextBlink&&!blinkAt){blinkAt=t;nextBlink=t+2.3+Math.random()*3.5}
  const pulse=blinkAt?Math.sin(Math.min(1,(t-blinkAt)/.16)*Math.PI):0;
  if(blinkAt&&t-blinkAt>=.16)blinkAt=0;
