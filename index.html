@@ -58,6 +58,11 @@
 .teacher-scene:after{content:"";position:absolute;left:0;right:0;bottom:0;height:24px;background:linear-gradient(90deg,#70452f,#c08a5e,#70452f);z-index:3}
 .teacher-scene.speaking .teacher-photo{filter:brightness(1.12) saturate(1.12);transform:scale(1.015)}
 .teacher-photo{transition:filter .25s,transform .25s}
+.teacher-3d-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0;touch-action:pan-y}
+.teacher-scene .teacher-photo{display:none!important}
+.teacher-scene.speaking .teacher-3d-canvas{filter:brightness(1.07)}
+.teacher-scene.loading-3d:before{content:"Loading Miss Asha 3D model…";position:absolute;z-index:6;left:50%;top:50%;transform:translate(-50%,-50%);color:white;background:#10243bdc;padding:10px 14px;border-radius:12px;font-size:12px}
+
 /* Miss Asha: lightweight live-avatar motion while the browser speaks */
 .teacher-scene .teacher-photo{transform-origin:50% 58%;animation:ashaIdle 5s ease-in-out infinite}
 .teacher-scene.speaking .teacher-photo{animation:ashaTalk .42s ease-in-out infinite alternate;filter:brightness(1.08) saturate(1.08)}
@@ -85,7 +90,8 @@
 .class-topic-row select{width:auto;min-width:190px;flex:1}
 .teacher-live-indicator{color:#d9f8e9;font-size:11px;font-weight:800}
 @media(max-width:560px){.teacher-scene{min-height:340px}.teacher-photo{object-position:50% 24%}.classroom-board{max-width:88%;font-size:12px}}
-</style></head>
+</style><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
 <body><div class="app"><header><div class="top"><div class="brand"><span class="logo">✦</span>SpeakSpark <span style="color:#5868ed">English</span></div><div class="mode"><button id="kids" class="active" onclick="mode('kids')">🧸 Kids</button><button id="adult" onclick="mode('adult')">Adult</button></div></div><nav id="nav"><button class="active" data-p="learn">Learn</button><button data-p="speak">Speak</button><button data-p="classroom">AI Classroom</button><button data-p="test">Test</button><button data-p="dictionary">Dictionary</button><button data-p="history">History</button><button data-p="settings">Settings</button></nav></header>
 <main>
 <section class="page active" id="learn"><div class="card hero"><div class="kids-only" style="align-items:center;gap:14px"><div class="teacher" id="teacher"><svg viewBox="0 0 120 130"><path d="M15 125Q15 82 60 82Q105 82 105 125" fill="#5868ed"/><circle cx="60" cy="49" r="39" fill="#f4c69e"/><path d="M22 49Q10 2 62 7Q112 4 99 53Q83 24 59 28Q41 40 22 34" fill="#503a36"/><g><ellipse cx="45" cy="52" rx="4" ry="6" fill="#25314a"/><ellipse cx="75" cy="52" rx="4" ry="6" fill="#25314a"/></g><ellipse class="mouth" cx="60" cy="72" rx="8" ry="5" fill="#a74460"/></svg></div><div><b>Hi, superstar! 🌟</b><p>Let's make English easy and fun. Tap any word to learn it.</p></div></div><div class="adult-only"><span class="badge">YOUR ENGLISH JOURNEY</span><h1>Build confident English.</h1><p>Learn step by step, practise speaking and track progress.</p></div><h1 class="kids-only">Let's learn English!</h1><button class="btn" onclick="openLesson('alphabet')">Start learning →</button></div><div class="between"><h2>Your learning path</h2><span id="progText" class="muted small"></span></div><div class="progress"><span id="prog"></span></div><div class="grid" id="courses"></div><div class="card"><div class="between"><h3>Today's word</h3><button class="soft" onclick="daily()">New word ↻</button></div><h1 id="dailyWord">Wonderful</h1><p id="dailyMeaning" class="muted">अद्भुत / शानदार</p><button class="soft" onclick="say(dailyWord.textContent)">🔊 Listen</button></div><div id="lessonPanel"></div></section>
@@ -96,7 +102,7 @@
   <div class="classroom-top"><div><span class="badge">SPEAKSPARK LIVE CLASS</span><h1 style="color:white;margin-top:8px">AI Classroom</h1><p style="color:#d7e5ff;margin:0">A friendly bilingual teacher, just for you.</p></div><span class="teacher-live-indicator">HINDI + ENGLISH · LIVE TEACHER</span></div>
   <div class="classroom-stage">
    <div class="teacher-scene"><div class="teacher-avatar-state"><i></i><span id="teacherAvatarState">READY TO TALK</span></div><div class="teacher-wave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><div class="teacher-nameplate">MISS ASHA <span>· AI ENGLISH TEACHER</span></div>
-    <img class="teacher-photo" id="classTeacherPhoto" src="https://files.idyllic.app/files/static/2212352?optimizer=image&width=640" alt="Indian woman teacher in a saree, smiling in a classroom" referrerpolicy="no-referrer"><div class="teacher-desk"></div>
+    <canvas class="teacher-3d-canvas" id="missAsha3D" aria-label="Interactive 3D model of Miss Asha, the English teacher"></canvas><div class="teacher-desk"></div>
    </div>
    <div class="student-camera"><video id="studentVideo" autoplay muted playsinline></video><div><b>Your camera</b><p class="small" style="color:#c5d5ed">Camera stays on this device. Video is not sent to the AI.</p><button class="teacher-choice" id="cameraToggle" onclick="toggleClassCamera()">Enable camera</button></div></div>
   </div>
@@ -280,4 +286,47 @@ function classListen(){if(classListening){classRecognition?.stop();return}const 
 async function toggleVoiceSession(){if(voiceSessionActive){voiceSessionActive=false;if(classRecognition)classRecognition.stop();$('voiceSessionBtn').textContent='🎧 Start live voice conversation';$('voiceSessionLabel').textContent='Voice conversation paused';classFace('');return}const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){$('classMicStatus').textContent='This Chrome version does not provide speech recognition. Please use the Speak button or type.';return}voiceSessionActive=true;classStarted=true;$('voiceSessionBtn').textContent='⏹ Stop live conversation';$('voiceSessionLabel').textContent='Live conversation is on';$('classStatus').textContent='Miss Asha is ready. Speak after her greeting.';if(!classChat.children.length){const greeting='Namaste! Main Miss Asha hoon. Aap mujhse Hindi, English ya Hinglish mein baat kar sakte hain. What would you like to practise today?';classBubble(greeting);classLastReply=greeting;voiceTurnBusy=true;try{await classSpeak(greeting)}finally{voiceTurnBusy=false}}if(voiceSessionActive)classListen()}
 
 mode(S.mode);setDictMode(S.dictMode||'en');renderCourses();renderHistory();renderQuiz();searchWords();clearChat();
-</script></main></div></body></html>
+</script></main></div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+(() => {
+ const canvas=document.getElementById('missAsha3D'), sceneEl=canvas?.closest('.teacher-scene');
+ if(!canvas||!sceneEl)return;
+ sceneEl.classList.add('loading-3d');
+ const scene=new THREE.Scene(); scene.background=new THREE.Color(0x17243a);
+ const camera=new THREE.PerspectiveCamera(30,1,.1,100); camera.position.set(.08,1.48,4.25);
+ const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'low-power'});
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+ renderer.outputColorSpace=THREE.SRGBColorSpace;
+ renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15;
+ scene.add(new THREE.HemisphereLight(0xffeadb,0x34435d,2.0));
+ const key=new THREE.DirectionalLight(0xffe8d2,2.2);key.position.set(2,3,4);scene.add(key);
+ const rim=new THREE.DirectionalLight(0x9bbcff,1.2);rim.position.set(-3,2,-2);scene.add(rim);
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(12,12),new THREE.MeshStandardMaterial({color:0x24364e,roughness:.95}));floor.rotation.x=-Math.PI/2;floor.position.y=-.02;scene.add(floor);
+ let model=null,mixer=null,actions={},faceMeshes=[],clock=new THREE.Clock(),talking=false,blinkAt=2;
+ const loader=new GLTFLoader();
+ const modelUrl='https://memoriesrohit.github.io/avatar-studio/models/priya_casual.glb';
+ loader.load(modelUrl,g=>{
+   model=g.scene;model.position.set(0,0,0);model.rotation.y=0;
+   model.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(o.morphTargetDictionary)faceMeshes.push(o);}});
+   scene.add(model);mixer=new THREE.AnimationMixer(model);
+   g.animations.forEach(c=>actions[c.name]=mixer.clipAction(c));
+   const idle=actions.Idle||actions.Talk||Object.values(actions)[0];idle?.play();
+   // Face-forward portrait framing, with a little extra headroom.
+   const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
+   model.position.y-=box.min.y;
+   camera.position.set(0,Math.max(1.1,size.y*.63),Math.max(3.1,size.y*2.05));camera.lookAt(0,size.y*.52,0);
+   sceneEl.classList.remove('loading-3d');
+   window.__missAsha3D={setState(state){
+     const want=state==='talking'?'Talk':state==='laughing'?'Laugh':state==='listening'?'Idle':state==='thinking'?'Think':'Idle';
+     const next=actions[want]||actions.Idle||actions.Talk;if(next){Object.values(actions).forEach(a=>{if(a!==next)a.fadeOut(.2)});next.reset().fadeIn(.25).play();}
+     const smile=state==='laughing'?0.95:state==='talking'?0.35:state==='listening'?0.2:0;
+     faceMeshes.forEach(m=>{const d=m.morphTargetDictionary||{},w=m.morphTargetInfluences||[];[['mouthSmileLeft',smile],['mouthSmileRight',smile],['jawOpen',state==='talking'?.18:state==='laughing'?.5:0]].forEach(([n,v])=>{if(d[n]!==undefined)w[d[n]]=v})});
+   }};
+ },undefined,e=>{sceneEl.classList.remove('loading-3d');const st=document.getElementById('classStatus');if(st)st.textContent='3D model could not load. Please check internet connection and reload.';console.error('Miss Asha GLB load failed',e)});
+ function resize(){const w=canvas.clientWidth||320,h=canvas.clientHeight||310;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+ if('ResizeObserver'in window)new ResizeObserver(resize).observe(sceneEl);else window.addEventListener('resize',resize);resize();
+ function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.05);mixer?.update(dt);renderer.render(scene,camera)}frame();
+})();
+</script></body></html>
