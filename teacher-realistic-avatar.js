@@ -60,7 +60,7 @@ function init(){
  renderer.toneMapping=THREE.ACESFilmicToneMapping;
  renderer.toneMappingExposure=1.05;
  renderer.domElement.className='teacher-3d-canvas';
- const avatarStyle=document.createElement('style');avatarStyle.textContent='.teacher-scene .teacher-photo,.teacher-scene .teacher-figure,.teacher-scene .teacher-mouth-sync,.teacher-scene .teacher-eyelid,.teacher-scene .teacher-brow-sync{display:none!important}.teacher-scene .teacher-3d-canvas{display:block!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;z-index:1!important;background:#17243a}.teacher-model-error{position:absolute;z-index:7;top:50%;left:12px;right:12px;transform:translateY(-50%);padding:12px;background:#7f1d1d;color:white;border-radius:10px;text-align:center;font-size:13px}';document.head.appendChild(avatarStyle);
+ const avatarStyle=document.createElement('style');avatarStyle.textContent='.teacher-scene.has-rigged-human-avatar .teacher-photo,.teacher-scene.has-rigged-human-avatar .teacher-figure,.teacher-scene.has-rigged-human-avatar .teacher-mouth-sync,.teacher-scene.has-rigged-human-avatar .teacher-eyelid,.teacher-scene.has-rigged-human-avatar .teacher-brow-sync{display:none!important}.teacher-scene .teacher-3d-canvas{display:block!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;z-index:1!important;background:#17243a}.teacher-model-error{position:absolute;z-index:7;top:50%;left:12px;right:12px;transform:translateY(-50%);padding:12px;background:#7f1d1d;color:white;border-radius:10px;text-align:center;font-size:13px}';document.head.appendChild(avatarStyle);
  sceneEl.querySelector('.teacher-3d-canvas')?.remove();
  sceneEl.insertBefore(renderer.domElement,sceneEl.firstChild);
  scene=new THREE.Scene();
@@ -108,10 +108,12 @@ async function loadTeacher(which){
   sceneEl.classList.toggle('male',next==='male');
   const plate=sceneEl.querySelector('.teacher-nameplate');if(plate)plate.innerHTML=next==='male'?'MALE TEACHER <span>· SpeakSpark</span>':'MISS ASHA <span>· Your English Teacher</span>';
   sceneEl.classList.remove('loading-3d');
+  if(state)state.textContent='READY TO TALK';
   window.dispatchEvent(new CustomEvent('speakspark-avatar-ready',{detail:{teacher:next,clips:gltf.animations.map(a=>a.name),morphMeshes:morphMeshes.length}}));
  }catch(err){
   sceneEl.classList.remove('loading-3d','has-rigged-human-avatar');
-  sceneEl.dataset.avatarError='Could not load 3D teacher model';
+  sceneEl.dataset.avatarError=String(err?.message||err||'Could not load 3D teacher model');
+  const state=sceneEl.querySelector('#teacherAvatarState');if(state)state.textContent='3D MODEL UNAVAILABLE';
   const warning=document.createElement('div');warning.className='teacher-model-error';warning.textContent='Teacher model could not load. Please refresh.';sceneEl.appendChild(warning);
   console.error('SpeakSpark realistic avatar load failed',err);
  }
