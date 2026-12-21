@@ -13,7 +13,7 @@
 <section class="page" id="test"><h1>Listening & Dictation</h1><div class="card"><h3>Paragraph dictation</h3><p class="muted">Listen, then type what you hear.</p><button class="btn" onclick="dictate()">▶ Play paragraph</button><button class="soft" onclick="dictate(.7)">🐢 Slow</button><textarea id="answer" placeholder="Type what you heard…"></textarea><div class="row"><button class="btn" onclick="score()">Check score</button><button class="soft" onclick="nextDict()">Next paragraph</button></div><div id="scoreResult"></div></div><div class="card"><h3>Grammar quiz</h3><p id="question"></p><div id="options"></div><p id="feedback" class="muted small"></p><button class="soft" onclick="nextQuiz()">Next question →</button></div></section>
 <section class="page" id="dictionary"><h1>Dictionary</h1><div class="card"><h3>Choose meaning language</h3><div class="row" style="background:#f0f2fa;border-radius:14px;padding:4px"><button id="dictEnglish" class="btn" onclick="setDictMode('en')">English meanings</button><button id="dictHindi" class="soft" onclick="setDictMode('hi')">हिंदी अर्थ</button></div><label for="search">Search English word</label><input id="search" placeholder="Type an English word (e.g. beautiful, run, extraordinary)…" oninput="searchWords()"><p class="muted small" id="dictHint">Search in English. Results will show English definitions, examples, synonyms and pronunciation.</p><div id="results"></div></div><div class="card"><h3>Bookmarked words</h3><div id="savedWords"></div></div></section>
 <section class="page" id="history"><h1>Your learning history</h1><div class="grid"><div class="card">Lessons<h2 id="lessonsStat">0</h2></div><div class="card">Tests<h2 id="testsStat">0</h2></div><div class="card">Bookmarks<h2 id="bookStat">0</h2></div></div><div class="card"><div class="between"><h3>Recent activity</h3><button class="soft" onclick="clearHistory()">Clear</button></div><div id="historyList"></div></div></section>
-<section class="page" id="settings"><h1>Settings</h1><div class="card"><h3>Gemini AI tutor</h3><p class="muted small">SpeakSpark connects securely through its Cloudflare server. Your Gemini API key is kept on the server and is never stored in this browser.</p><p id="keyStatus" class="muted small">Secure AI connection is configured by the site administrator.</p></div><div class="card"><h3>Voice & pronunciation</h3><label>Accent</label><select id="accent"><option value="en-US">Global English — clear & gentle</option><option value="en-IN">Indian English</option><option value="en-GB">British English</option><option value="en-US">American English</option><option value="en-AU">Australian English</option></select><label>Speaking speed</label><select id="speed"><option value=".72">Very gentle</option><option value=".82" selected>Gentle (recommended)</option><option value=".92">Natural</option><option value="1">Fast</option></select><button class="soft" onclick="say('Hello! Welcome to SpeakSpark English.')">Test voice 🔊</button></div><div class="card"><h3>Your data</h3><p class="muted small">Your history, settings, dictionary cache and bookmarks stay on this device.</p><button class="soft" onclick="exportData()">Export learning data</button></div></section>
+<section class="page" id="settings"><h1>Settings</h1><div class="card"><h3>Gemini AI tutor</h3><p class="muted small">SpeakSpark connects securely through its Cloudflare server. Your Gemini API key is kept on the server and is never stored in this browser.</p><p id="keyStatus" class="muted small">Secure AI connection is configured by the site administrator.</p></div><div class="card"><h3>Voice & pronunciation</h3><label>Speech engine</label><select id="voiceEngine"><option value="kokoro">Free AI neural voice — Kokoro</option><option value="native">Device voice — fallback</option></select><p class="muted small">Kokoro runs on this device. First use downloads the speech model (hundreds of MB); keep this page open and use Wi‑Fi. After caching, it may load faster next time.</p><label>AI voice</label><select id="kokoroVoice"><option value="af_heart">Heart — American female</option><option value="af_bella">Bella — American female</option><option value="af_nova">Nova — American female</option><option value="am_michael">Michael — American male</option><option value="am_fenrir">Fenrir — American male</option><option value="bf_emma">Emma — British female</option><option value="bm_george">George — British male</option></select><p id="kokoroStatus" class="muted small">Free AI voice is ready to load when first used.</p><label>Accent</label><select id="accent"><option value="en-US">Global English — clear & gentle</option><option value="en-IN">Indian English</option><option value="en-GB">British English</option><option value="en-US">American English</option><option value="en-AU">Australian English</option></select><label>Speaking speed</label><select id="speed"><option value=".72">Very gentle</option><option value=".82" selected>Gentle (recommended)</option><option value=".92">Natural</option><option value="1">Fast</option></select><button class="soft" onclick="say('Hello! Welcome to SpeakSpark English.')">Test voice 🔊</button></div><div class="card"><h3>Your data</h3><p class="muted small">Your history, settings, dictionary cache and bookmarks stay on this device.</p><button class="soft" onclick="exportData()">Export learning data</button></div></section>
 </main></div>
 <div class="popup" id="popup"><div class="between"><b id="popWord"></b><button onclick="popup.classList.remove('show')">✕</button></div><p id="popEn"></p><p id="popHi"></p><p id="popPron" class="muted small"></p><div class="row"><button onclick="say(popWord.textContent)">🔊 Listen</button><button onclick="bookmark()">☆ Bookmark</button></div></div>
 <script>
@@ -56,8 +56,49 @@ async function lookupWord(word){word=String(word||'').trim().toLowerCase();if(!w
 function playDictAudio(url){if(!url)return;const a=new Audio(url);a.playbackRate=.82;a.preservesPitch=true;a.play().catch(()=>say($('search').value))}
 function saveDictWord(word,details){S.dict[word]=details;save();if(!S.bookmarks.includes(word))S.bookmarks.push(word);save();renderBookmarks();$('results').insertAdjacentHTML('beforeend','<p class="muted small">Saved to your bookmarked words.</p>')}
 function daily(){let k=Object.keys(W)[Math.floor(Math.random()*Object.keys(W).length)];$('dailyWord').textContent=k;$('dailyMeaning').textContent=W[k][1]}
+let kokoroEngine=null,kokoroLoading=null,kokoroAudio=null,kokoroJob=0;
+async function loadKokoro(){
+ if(kokoroEngine)return kokoroEngine;
+ if(kokoroLoading)return kokoroLoading;
+ $('kokoroStatus').textContent='Loading free AI voice engine… first download can take a few minutes.';
+ kokoroLoading=(async()=>{
+  const mod=await import('https://esm.sh/kokoro-js?bundle');
+  const TTS=mod.KokoroTTS;
+  if(!TTS)throw new Error('Kokoro engine could not be loaded.');
+  const engine=await TTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX',{dtype:'q8',device:'wasm'});
+  kokoroEngine=engine;
+  $('kokoroStatus').textContent='Free AI voice loaded on this device.';
+  return engine;
+ })();
+ try{return await kokoroLoading}catch(e){kokoroLoading=null;$('kokoroStatus').textContent='AI voice could not load: '+e.message;throw e}
+}
+function wavBlob(samples,sampleRate){
+ const data=samples instanceof Float32Array?samples:new Float32Array(samples);
+ const buffer=new ArrayBuffer(44+data.length*2),view=new DataView(buffer);
+ const write=(o,s)=>{for(let i=0;i<s.length;i++)view.setUint8(o+i,s.charCodeAt(i))};
+ write(0,'RIFF');view.setUint32(4,36+data.length*2,true);write(8,'WAVE');write(12,'fmt ');view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,1,true);view.setUint32(24,sampleRate||24000,true);view.setUint32(28,(sampleRate||24000)*2,true);view.setUint16(32,2,true);view.setUint16(34,16,true);write(36,'data');view.setUint32(40,data.length*2,true);
+ for(let i=0;i<data.length;i++){const s=Math.max(-1,Math.min(1,data[i]));view.setInt16(44+i*2,s<0?s*32768:s*32767,true)}
+ return new Blob([buffer],{type:'audio/wav'});
+}
+async function sayKokoro(t,rate){
+ const job=++kokoroJob;
+ try{
+  if(kokoroAudio){kokoroAudio.pause();kokoroAudio=null}
+  if('speechSynthesis'in window)window.speechSynthesis.cancel();
+  const engine=await loadKokoro();if(job!==kokoroJob)return;
+  $('kokoroStatus').textContent='Generating natural AI speech…';
+  const voice=$('kokoroVoice')?.value||'af_heart';
+  const result=await engine.generate(String(t),{voice});
+  if(job!==kokoroJob)return;
+  const blob=wavBlob(result.audio,result.sampling_rate||24000),url=URL.createObjectURL(blob);
+  const player=new Audio(url);kokoroAudio=player;player.playbackRate=rate||Number($('speed')?.value||.82);
+  player.onended=()=>{URL.revokeObjectURL(url);if(kokoroAudio===player)kokoroAudio=null;$('kokoroStatus').textContent='Free AI voice ready.'};
+  await player.play();$('kokoroStatus').textContent='Speaking with Kokoro AI voice.';
+ }catch(e){if(job!==kokoroJob)return;$('kokoroStatus').textContent='Kokoro unavailable; using device voice. '+e.message;sayNative(t,rate)}
+}
 let speechJob=0;
-function say(t,rate){
+function say(t,rate){if(S.voiceEngine==='kokoro'){sayKokoro(t,rate);return}sayNative(t,rate)}
+function sayNative(t,rate){
  if(!('speechSynthesis'in window)||!('SpeechSynthesisUtterance'in window)){return}
  const synth=window.speechSynthesis,text=String(t||'').replace(/\\s+/g,' ').trim();if(!text)return;
  const job=++speechJob;
@@ -101,5 +142,5 @@ async function send(t){t=(t||$('chatInput').value).trim();if(!t)return;$('chatIn
 function listen(){if(listening){recognition?.stop();return}let SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){alert('Speech recognition is unavailable in this browser. Please type instead.');return}recognition=new SR();recognition.lang=$('accent').value;recognition.onresult=e=>send(e.results[0][0].transcript);recognition.onerror=()=>{$('micStatus').textContent='Mic permission or speech error'};recognition.onend=()=>{listening=false;$('mic').textContent='🎙 Speak'};try{recognition.start();listening=true;$('mic').textContent='⏹ Stop';$('micStatus').textContent='Listening…'}catch(e){}}
 function renderHistory(){$('lessonsStat').textContent=S.done.length;$('testsStat').textContent=S.tests;$('bookStat').textContent=S.bookmarks.length;$('historyList').innerHTML=S.history.map(h=>'<div class="list"><b>'+esc(h.a)+'</b><div class="muted small">'+esc(h.d)+' · '+new Date(h.t).toLocaleString()+'</div></div>').join('')||'<p class="muted">No activity yet.</p>'}
 function clearHistory(){S.history=[];save();renderHistory()}function exportData(){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.href=u;a.download='speakspark-data.json';a.click();URL.revokeObjectURL(u)}
-if(!S.voiceStyleVersion){if(S.accent==='en-IN')S.accent='en-US';if(S.speed==='.95')S.speed='.82';S.voiceStyleVersion=1;save()}$('accent').value=S.accent;$('speed').value=S.speed;$('accent').onchange=e=>{S.accent=e.target.value;save()};$('speed').onchange=e=>{S.speed=e.target.value;save()};mode(S.mode);setDictMode(S.dictMode||'en');renderCourses();renderHistory();renderQuiz();searchWords();clearChat();
+if(!S.voiceStyleVersion){if(S.accent==='en-IN')S.accent='en-US';if(S.speed==='.95')S.speed='.82';S.voiceStyleVersion=1;save()}$('accent').value=S.accent;$('speed').value=S.speed;S.voiceEngine=S.voiceEngine||'kokoro';$('voiceEngine').value=S.voiceEngine;$('kokoroVoice').value=S.kokoroVoice||'af_heart';$('voiceEngine').onchange=e=>{S.voiceEngine=e.target.value;save();if(S.voiceEngine==='kokoro')$('kokoroStatus').textContent='Free AI voice will load the first time you press Listen.'};$('kokoroVoice').onchange=e=>{S.kokoroVoice=e.target.value;save()};$('accent').onchange=e=>{S.accent=e.target.value;save()};$('speed').onchange=e=>{S.speed=e.target.value;save()};mode(S.mode);setDictMode(S.dictMode||'en');renderCourses();renderHistory();renderQuiz();searchWords();clearChat();
 </script></main></div></body></html>
