@@ -79,7 +79,6 @@
   </div>
   <div class="teacher-controls">
    <button class="teacher-choice selected" id="femaleTeacher" onclick="chooseClassTeacher('female')">👩 Our teacher · Gacrux</button>
-   <button class="teacher-choice" id="maleTeacher" onclick="chooseClassTeacher('male')">👨 Male teacher · Charon</button>
    <button class="teacher-choice" onclick="classroomGreet()">👋 Greet me</button>
   </div>
   <div class="classroom-controls" style="margin-top:10px">
@@ -242,7 +241,7 @@ if(!S.voiceStyleVersion){if(S.accent==='en-IN')S.accent='en-US';if(S.speed==='.9
 let classTeacher='female',classCameraStream=null,classLastReply='',classStarted=false,classRecognition=null,classListening=false;
 function classBubble(t,who='bot'){const d=document.createElement('div');d.className='bubble '+(who==='me'?'me':'bot');d.textContent=t;$('classChat').appendChild(d);$('classChat').scrollTop=$('classChat').scrollHeight}
 function classFace(state){const el=document.querySelector('.teacher-scene');if(!el)return;el.classList.toggle('speaking',state==='talking'||state==='laughing')}
-function chooseClassTeacher(g){classTeacher=g;$('classTeacher').classList.toggle('male',g==='male');$('femaleTeacher').classList.toggle('selected',g==='female');$('maleTeacher').classList.toggle('selected',g==='male');$('classStatus').textContent=(g==='female'?'Female teacher · Gacrux':'Male teacher · Charon')+' selected.';if(classStarted)classSpeak(g==='female'?'Hello! Main aapki teacher hoon. Let us learn together!':'Namaste! Main aapka English teacher hoon. Let us begin!')}
+function chooseClassTeacher(){classTeacher='female';$('femaleTeacher').classList.add('selected');$('classStatus').textContent='Miss Asha · Gacrux is ready to teach you.';if(classStarted)classroomGreet()}
 async function classSpeak(t){const old=S.geminiVoice;S.geminiVoice=classTeacher==='female'?'Gacrux':'Charon';classFace('talking');try{await say(t)}finally{setTimeout(()=>classFace(''),Math.min(7000,Math.max(900,String(t).length*45)));S.geminiVoice=old}}
 function classroomGreet(){const t=classTeacher==='female'?'Namaste! How are you today? Aaj aapka din kaisa ja raha hai? I am happy to see you!':'Namaste! How are you doing today? Aaj hum milkar English seekhenge. Ready?';classSpeak(t)}
 function classroomLaugh(){classFace('laughing');const t=classTeacher==='female'?'Haha! That was lovely! Chaliye, ab seekhte hain.':'Ha ha! Very good! Learning should be fun. Chaliye shuru karte hain.';classSpeak(t);setTimeout(()=>classFace(''),1800)}
