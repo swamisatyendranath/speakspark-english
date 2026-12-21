@@ -36,7 +36,7 @@ export async function onRequest({ request, env }) {
     const allowed = new Set(["Achernar","Achird","Algenib","Algieba","Alnilam","Aoede","Autonoe","Callirrhoe","Charon","Despina","Enceladus","Erinome","Fenrir","Gacrux","Iapetus","Kore","Laomedeia","Leda","Orus","Puck","Pulcherrima","Rasalgethi","Sadachbia","Sadaltager","Schedar","Sulafat","Umbriel","Vindemiatrix","Zephyr","Zubenelgenubi"]);
     if (!text || text.length > 3500) return json({ error: "Text must contain 1–3500 characters." }, 400, headers);
     if (!allowed.has(voice)) return json({ error: "Unsupported Gemini voice." }, 400, headers);
-    const keys = primaryKey ? [primaryKey] : [backupKey];
+    const keys = [primaryKey, backupKey].filter(Boolean);
     let upstream;
     for (let i = 0; i < keys.length; i++) {
       upstream = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-tts:generateContent", {
@@ -50,8 +50,14 @@ export async function onRequest({ request, env }) {
           }
         })
       });
-      // Use the backup only for key/configuration failures, never to bypass a quota or rate limit.
-      if (upstream.ok || ![400, 401].includes(upstream.status) || i === keys.length - 1) break;
+      if (upstream.ok) break;
+      // Try the separately configured backup key if the primary is quota-limited.
+      if (i === keys.length - 1 || ![400, 401, 403, 429].includes(upstream.status)) break;
+      const failure = await upstream.clone().json().catch(() => ({}));
+      const reason = String(failure?.error?.status || failure?.error?.message || "");
+      const quotaLimited = upstream.status === 429 || /RESOURCE_EXHAUSTED|quota|rate.?limit/i.test(reason);
+      const authFailure = [400, 401, 403].includes(upstream.status);
+      if (!quotaLimited && !authFailure) break;
     }
     const payload = await upstream.json().catch(() => ({}));
     if (!upstream.ok) return json({ error: payload?.error?.message || "Gemini speech generation failed.", upstreamStatus: upstream.status }, upstream.status, headers);
