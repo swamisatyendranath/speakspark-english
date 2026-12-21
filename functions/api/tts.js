@@ -32,6 +32,7 @@ export async function onRequest({ request, env }) {
   try {
     const body = await request.json();
     const text = typeof body.text === "string" ? body.text.trim() : "";
+    const style = typeof body.style === "string" ? body.style.slice(0,500) : "Warm, natural and clear conversational delivery.";
     const voice = typeof body.voice === "string" ? body.voice : "Charon";
     const allowed = new Set(["Achernar","Achird","Algenib","Algieba","Alnilam","Aoede","Autonoe","Callirrhoe","Charon","Despina","Enceladus","Erinome","Fenrir","Gacrux","Iapetus","Kore","Laomedeia","Leda","Orus","Puck","Pulcherrima","Rasalgethi","Sadachbia","Sadaltager","Schedar","Sulafat","Umbriel","Vindemiatrix","Zephyr","Zubenelgenubi"]);
     if (!text || text.length > 3500) return json({ error: "Text must contain 1–3500 characters." }, 400, headers);
@@ -47,7 +48,7 @@ export async function onRequest({ request, env }) {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-goog-api-key": item.key },
           body: JSON.stringify({
-            contents: [{ parts: [{ text }] }],
+            contents: [{ parts: [{ text, speechMetadata: { style } }] }],
             generationConfig: {
               responseModalities: ["AUDIO"],
               speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } }
