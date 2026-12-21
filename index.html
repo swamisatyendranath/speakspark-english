@@ -126,20 +126,20 @@
 .teacher-scene.male .teacher-photo{object-position:30% 28%;transform:none!important;transform-origin:center}
 .teacher-scene:not(.male) .teacher-photo{object-position:50% 25%}
 .teacher-scene.speaking .teacher-photo{filter:brightness(1.035) saturate(1.04)}
-.teacher-scene .teacher-mouth-sync{left:40.5%;top:34.2%;width:18px;height:5px;z-index:3;opacity:.96;transform:translate(-50%,-50%);background:#743d42;border:1px solid #55272d;border-radius:50%;box-shadow:0 1px 2px #3218;transition:width .07s linear,height .07s linear,border-radius .07s linear}
-.teacher-scene.male .teacher-mouth-sync{left:20.5%;top:33.8%;width:18px}
+.teacher-scene .teacher-mouth-sync{left:42%;top:34.2%;width:18px;height:5px;z-index:3;opacity:.96;transform:translate(-50%,-50%);background:#743d42;border:1px solid #55272d;border-radius:50%;box-shadow:0 1px 2px #3218;transition:width .07s linear,height .07s linear,border-radius .07s linear}
+.teacher-scene.male .teacher-mouth-sync{left:22%;top:33.8%;width:18px}
 .teacher-scene .teacher-mouth-sync:after{content:"";position:absolute;left:2px;right:2px;top:45%;height:1px;background:#f6c2c2;opacity:.75}
 .teacher-scene .teacher-eyelid,.teacher-scene .teacher-brow-sync{position:absolute;z-index:3;pointer-events:none}
 .teacher-scene .teacher-eyelid{width:7px;height:3px;background:#e9bda5;border-radius:0 0 8px 8px;opacity:0;transform:translate(-50%,-50%) scaleY(0);transform-origin:center;transition:transform .06s linear,opacity .06s linear}
-.teacher-scene:not(.male) .teacher-eyelid.left{left:37.5%;top:28.8%}
-.teacher-scene:not(.male) .teacher-eyelid.right{left:43.4%;top:28.8%}
-.teacher-scene.male .teacher-eyelid.left{left:18.2%;top:26.8%}
-.teacher-scene.male .teacher-eyelid.right{left:23.2%;top:26.8%}
+.teacher-scene:not(.male) .teacher-eyelid.left{left:39%;top:28.8%}
+.teacher-scene:not(.male) .teacher-eyelid.right{left:45%;top:28.8%}
+.teacher-scene.male .teacher-eyelid.left{left:19.5%;top:26.8%}
+.teacher-scene.male .teacher-eyelid.right{left:24.5%;top:26.8%}
 .teacher-scene .teacher-brow-sync{width:10px;height:3px;border-top:1.5px solid #5a392f;border-radius:50%;transform:translate(-50%,-50%) rotate(0deg);transition:transform .18s ease}
-.teacher-scene:not(.male) .teacher-brow-sync.left{left:37.5%;top:27.8%}
-.teacher-scene:not(.male) .teacher-brow-sync.right{left:43.4%;top:27.8%}
-.teacher-scene.male .teacher-brow-sync.left{left:18.2%;top:25.7%}
-.teacher-scene.male .teacher-brow-sync.right{left:23.2%;top:25.7%}
+.teacher-scene:not(.male) .teacher-brow-sync.left{left:39%;top:27.8%}
+.teacher-scene:not(.male) .teacher-brow-sync.right{left:45%;top:27.8%}
+.teacher-scene.male .teacher-brow-sync.left{left:19.5%;top:25.7%}
+.teacher-scene.male .teacher-brow-sync.right{left:24.5%;top:25.7%}
 .teacher-scene.emotion-happy .teacher-brow-sync{transform:translate(-50%,-50%) rotate(-5deg) translateY(-1px)}
 .teacher-scene.emotion-curious .teacher-brow-sync.left{transform:translate(-50%,-50%) rotate(-12deg) translateY(-2px)}
 .teacher-scene.emotion-curious .teacher-brow-sync.right{transform:translate(-50%,-50%) rotate(8deg) translateY(-2px)}
@@ -331,7 +331,7 @@ let classTeacher='female',classCameraStream=null,classLastReply='',classStarted=
 let voiceSessionActive=false,voiceTurnBusy=false,classConversation=[],classGeminiQuotaBlocked=false;
 function classBubble(t,who='bot'){const d=document.createElement('div');d.className='bubble '+(who==='me'?'me':'bot');d.textContent=t;$('classChat').appendChild(d);$('classChat').scrollTop=$('classChat').scrollHeight}
 function classFace(state){const el=document.querySelector('.teacher-scene');if(!el)return;el.classList.toggle('speaking',state==='talking'||state==='laughing');el.classList.toggle('listening',state==='listening');try{window.__missAsha3D?.setState(state)}catch(e){}const label=$('teacherAvatarState');if(label)label.textContent=state==='talking'?(classTeacher==='male'?'MALE TEACHER IS SPEAKING':'MISS ASHA IS SPEAKING'):state==='listening'?'LISTENING TO YOU':state==='thinking'?'PREPARING AI VOICE':state==='laughing'?'TEACHER IS LAUGHING':'READY TO TALK'}
-function chooseClassTeacher(which='female'){classTeacher=which==='male'?'male':'female';$('femaleTeacher').classList.toggle('selected',classTeacher==='female');$('maleTeacher')?.classList.toggle('selected',classTeacher==='male');document.querySelector('.teacher-scene')?.classList.toggle('male',classTeacher==='male');const plate=$('teacherNameplate');if(plate)plate.innerHTML=classTeacher==='male'?'MALE TEACHER <span>· AI ENGLISH TEACHER</span>':'MISS ASHA <span>· AI ENGLISH TEACHER</span>';$('classStatus').textContent=classTeacher==='male'?'Male Teacher · Gemini Charon is ready to teach you.':'Miss Asha · Gemini Gacrux is ready to teach you.';if(classStarted)classroomGreet()}
+function chooseClassTeacher(which='female'){classTeacher=which==='male'?'male':'female';$('femaleTeacher').classList.toggle('selected',classTeacher==='female');$('maleTeacher')?.classList.toggle('selected',classTeacher==='male');document.querySelector('.teacher-scene')?.classList.toggle('male',classTeacher==='male');const portrait=document.querySelector('.teacher-photo');if(portrait)portrait.alt=classTeacher==='male'?'Male English teacher portrait':'Miss Asha classroom teacher portrait';const plate=$('teacherNameplate');if(plate)plate.innerHTML=classTeacher==='male'?'MALE TEACHER <span>· AI ENGLISH TEACHER</span>':'MISS ASHA <span>· AI ENGLISH TEACHER</span>';$('classStatus').textContent=classTeacher==='male'?'Male Teacher · Gemini Charon is ready to teach you.':'Miss Asha · Gemini Gacrux is ready to teach you.';if(classStarted)classroomGreet()}
 async function classSpeak(t){try{classFace('thinking');await window.SpeakSparkTeacherMotion.speak(t,{teacher:classTeacher,voice:classTeacher==='male'?'Charon':'Gacrux'});}catch(e){classFace('');const detail=String(e?.message||e||'Unknown voice error');$('classStatus').textContent='Gemini teacher voice failed: '+detail;$('classMicStatus').textContent='Teacher voice failed: '+detail}}
 function classroomGreet(){const t=classTeacher==='female'?'Namaste! How are you today? Aaj aapka din kaisa ja raha hai? I am happy to see you!':'Namaste! How are you doing today? Aaj hum milkar English seekhenge. Ready?';classSpeak(t)}
 function classroomLaugh(){classFace('laughing');const t=classTeacher==='female'?'Haha! That was lovely! Chaliye, ab seekhte hain.':'Ha ha! Very good! Learning should be fun. Chaliye shuru karte hain.';classSpeak(t);setTimeout(()=>classFace(''),1800)}
