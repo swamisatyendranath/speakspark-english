@@ -1,0 +1,34 @@
+name: SpeakSpark English Cloudflare Pages Health Check
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/30 * * * *"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/cloudflare-health-check.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: speakspark-english-health-check
+  cancel-in-progress: true
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check production website
+        env:
+          SITE_URL: https://speakspark-english.pages.dev/
+        run: |
+          set -euo pipefail
+          echo "Checking $SITE_URL"
+          code="$(curl --location --silent --show-error --output /tmp/site.html --write-out '%{http_code}' --max-time 30 "$SITE_URL")"
+          echo "HTTP status: $code"
+          test "$code" = "200"
+          test -s /tmp/site.html
+          echo "Production site is responding successfully."
