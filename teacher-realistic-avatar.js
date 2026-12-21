@@ -54,7 +54,7 @@ function applyFace(dt,t){
 }
 function init(){
  renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});
- renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.35));
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.2));
  renderer.setClearColor(0x000000,0);
  renderer.outputColorSpace=THREE.SRGBColorSpace;
  renderer.toneMapping=THREE.ACESFilmicToneMapping;
@@ -96,11 +96,12 @@ async function loadTeacher(which){
   morphMeshes=[];
   root.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=true;o.receiveShadow=true;if(o.morphTargetDictionary)morphMeshes.push(o)}});
   mixer=new THREE.AnimationMixer(root);scene.add(root);
-  const box=new THREE.Box3().setFromObject(root),size=box.getSize(new THREE.Vector3());
-  const center=box.getCenter(new THREE.Vector3());
-  const targetY=Math.min(box.max.y-.22,box.min.y+size.y*.79);
-  camera.position.set(center.x,targetY,Math.max(2.25,size.y*1.48));
-  camera.lookAt(center.x,targetY-.02,center.z);
+  // Match the upstream Avatar Studio portrait-stage framing. The previous
+  // bounding-box-derived camera aimed at the head and cropped the model to shoes.
+  camera.position.set(0.9,1.25,4.4);
+  camera.lookAt(0,0.92,0);
+  camera.fov=30;
+  camera.updateProjectionMatrix();
   nextBlink=clock.elapsedTime+1.8;Object.keys(current).forEach(k=>delete current[k]);faceTargets();
   play(['Idle','Stand','Standing']);
   sceneEl.classList.add('has-rigged-human-avatar');
