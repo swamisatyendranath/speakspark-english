@@ -24,7 +24,7 @@
  }
  function setFace(state,emotion){
   const el=scene();if(!el)return;
-  try{window.SpeakSpark3DTeacher?.setEmotion(emotion||'warm')}catch(e){}
+  try{window.SpeakSpark3DTeacher?.setEmotion(emotion||'warm');window.SpeakSpark3DTeacher?.setState(state)}catch(e){}
   emotions.forEach(x=>el.classList.toggle('emotion-'+x,x===(emotion||'warm')));
   el.classList.toggle('speaking',state==='talking'||state==='laughing');
   el.classList.toggle('laughing',state==='laughing');
