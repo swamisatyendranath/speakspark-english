@@ -51,7 +51,7 @@ export async function onRequest({ request, env }) {
         })
       });
       // Use the backup only for key/configuration failures, never to bypass a quota or rate limit.
-      if (upstream.ok || ![400, 401, 403].includes(upstream.status) || i === keys.length - 1) break;
+      if (upstream.ok || ![400, 401].includes(upstream.status) || i === keys.length - 1) break;
     }
     const payload = await upstream.json().catch(() => ({}));
     if (!upstream.ok) return json({ error: payload?.error?.message || "Gemini speech generation failed.", upstreamStatus: upstream.status }, upstream.status, headers);
